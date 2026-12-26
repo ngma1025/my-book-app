@@ -6,235 +6,96 @@
     <title>蔵書管理 Pro</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
     <link rel="stylesheet" href="style.css">
-    <style>
-        /* タブ＆おすすめカード用の追加スタイル（style.css に移してもOKです） */
-        .tab-nav {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-        .tab-btn {
-            flex: 1;
-            padding: 10px 8px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            background: #f8fafc;
-            color: #334155;
-            font-weight: bold;
-            font-size: 0.9rem;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .tab-btn.active {
-            background: #2563eb;
-            color: #ffffff;
-            border-color: #2563eb;
-        }
-        .rec-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 10px;
-        }
-        .rec-header h2 {
-            margin: 0;
-        }
-        .rec-status {
-            font-size: 0.85rem;
-            color: #64748b;
-            margin-bottom: 12px;
-        }
-        .rec-grid {
-            display: grid;
-            gap: 12px;
-        }
-        .rec-card {
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px;
-            background: #ffffff;
-        }
-        .rec-meta {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.78rem;
-            color: #64748b;
-            margin-bottom: 6px;
-        }
-        .rec-badge {
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-weight: bold;
-        }
-        .rec-badge.new {
-            background: #ecfdf5;
-            color: #065f46;
-        }
-        .rec-badge.backlist {
-            background: #eef2ff;
-            color: #3730a3;
-        }
-        .rec-title {
-            font-weight: bold;
-            font-size: 1.05rem;
-            color: #0f172a;
-            margin-bottom: 4px;
-        }
-        .rec-author {
-            font-size: 0.85rem;
-            color: #475569;
-            margin-bottom: 8px;
-        }
-        .rec-reason {
-            font-size: 0.88rem;
-            color: #1e293b;
-            line-height: 1.5;
-            margin: 0 0 12px;
-        }
-        .rec-add-btn {
-            padding: 7px 12px;
-            font-size: 0.82rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #f8fafc;
-            color: #0f172a;
-            cursor: pointer;
-        }
-        .rec-add-btn:disabled {
-            cursor: default;
-            opacity: 0.85;
-        }
-        .rec-add-btn.added {
-            background: #ecfdf5;
-            color: #065f46;
-            border-color: #a7f3d0;
-        }
-    </style>
 </head>
 <body>
 
 <div class="container">
-    <!-- ナビゲーションタブ -->
-    <nav class="tab-nav">
-        <button id="btn-tab-library" class="tab-btn active" onclick="switchTab('library')">📚 蔵書一覧</button>
-        <button id="btn-tab-new" class="tab-btn" onclick="switchTab('new')">✨ 新刊おすすめ</button>
-        <button id="btn-tab-backlist" class="tab-btn" onclick="switchTab('backlist')">🎲 既刊ランダム5選</button>
-    </nav>
+    <div class="section">
+        <h2>蔵書スキャナー <span id="sync-status">Wait...</span></h2>
+        <button id="scan-toggle" class="ctrl-btn btn-start">📷 スキャン開始</button>
+        <div id="reader"></div>
+        
+        <div class="input-group">
+            <input type="text" id="manual-isbn" class="search-box" style="flex:2" placeholder="ISBNを手動入力">
+            <button onclick="manualRegister()" class="btn-start" style="flex:1; border-radius:10px; border:none; color:white; cursor:pointer;">登録</button>
+        </div>
 
-    <!-- 1. 蔵書一覧タブ（既存機能そのまま） -->
-    <div id="tab-library" class="tab-panel">
-        <div class="section">
-            <h2>蔵書スキャナー <span id="sync-status">Wait...</span></h2>
-            <button id="scan-toggle" class="ctrl-btn btn-start">📷 スキャン開始</button>
-            <div id="reader"></div>
+        <div id="preview">
+            <label class="input-label">ジャンル</label>
+            <select id="edit-genre" class="edit-select">
+                <option value="科学">科学</option>
+                <option value="工学">工学</option>
+                <option value="歴史">歴史</option>
+                <option value="社会">社会</option>
+                <option value="文学">文学</option>
+                <option value="実用">実用</option>
+                <option value="その他" selected>その他</option>
+            </select>
+
+            <label class="input-label">登録者</label>
+            <select id="edit-user" class="edit-select">
+                <option value="Dai">👤 Dai</option>
+                <option value="Naoko">👤 Naoko</option>
+                <option value="Kyota">👤 Kyota</option>
+            </select>
+
+            <label class="input-label">状態</label>
+            <select id="edit-status" class="edit-select">
+                <option value="購入読了" selected>購入読了</option>
+                <option value="購入未読">購入未読</option>
+                <option value="図書館読了">図書館読了</option>
+                <option value="予約待ち">予約待ち</option>
+                <option value="その他">その他</option>
+            </select>
+
+            <div id="pre-title" style="font-weight:bold; font-size:1.1rem; margin-top:10px;"></div>
+            <div id="pre-author" style="color:#64748b; font-size:0.9rem;"></div>
+            <div id="pre-publisher" style="font-size:0.8rem; color:#64748b; margin-bottom:15px;"></div>
             
-            <div class="input-group">
-                <input type="text" id="manual-isbn" class="search-box" style="flex:2" placeholder="ISBNを手動入力">
-                <button onclick="manualRegister()" class="btn-start" style="flex:1; border-radius:10px; border:none; color:white; cursor:pointer;">登録</button>
-            </div>
+            <button id="btn-save" class="btn-start" style="width:100%;">確定して保存</button>
+        </div>
+    </div>
 
-            <div id="preview">
-                <label class="input-label">ジャンル</label>
-                <select id="edit-genre" class="edit-select">
+    <div class="section">
+        <h2>登録済み一覧</h2>
+
+        <div class="filter-bar">
+            <div class="filter-item">
+                <label class="input-label">ジャンルで絞り込み</label>
+                <select id="filter-genre" class="edit-select" onchange="applyFilters()">
+                    <option value="All">すべて</option>
                     <option value="科学">科学</option>
                     <option value="工学">工学</option>
                     <option value="歴史">歴史</option>
                     <option value="社会">社会</option>
                     <option value="文学">文学</option>
                     <option value="実用">実用</option>
-                    <option value="その他" selected>その他</option>
+                    <option value="その他">その他</option>
                 </select>
-
-                <label class="input-label">登録者</label>
-                <select id="edit-user" class="edit-select">
+            </div>
+            <div class="filter-item">
+                <label class="input-label">登録者で絞り込み</label>
+                <select id="filter-user" class="edit-select" onchange="applyFilters()">
+                    <option value="All">全員</option>
                     <option value="Dai">👤 Dai</option>
                     <option value="Naoko">👤 Naoko</option>
                     <option value="Kyota">👤 Kyota</option>
                 </select>
-
-                <label class="input-label">状態</label>
-                <select id="edit-status" class="edit-select">
-                    <option value="購入読了" selected>購入読了</option>
+            </div>
+            <div class="filter-item">
+                <label class="input-label">状態で絞り込み</label>
+                <select id="filter-status" class="edit-select" onchange="applyFilters()">
+                    <option value="All">すべて</option>
+                    <option value="購入読了">購入読了</option>
                     <option value="購入未読">購入未読</option>
                     <option value="図書館読了">図書館読了</option>
                     <option value="予約待ち">予約待ち</option>
+                    <option value="その他">その他</option>
                 </select>
-
-                <div id="pre-title" style="font-weight:bold; font-size:1.1rem; margin-top:10px;"></div>
-                <div id="pre-author" style="color:#64748b; font-size:0.9rem;"></div>
-                <div id="pre-publisher" style="font-size:0.8rem; color:#64748b; margin-bottom:15px;"></div>
-                
-                <button id="btn-save" class="btn-start" style="width:100%;">確定して保存</button>
             </div>
         </div>
 
-        <div class="section">
-            <h2>登録済み一覧</h2>
-
-            <div class="filter-bar">
-                <div class="filter-item">
-                    <label class="input-label">ジャンルで絞り込み</label>
-                    <select id="filter-genre" class="edit-select" onchange="applyFilters()">
-                        <option value="All">すべて</option>
-                        <option value="科学">科学</option>
-                        <option value="工学">工学</option>
-                        <option value="歴史">歴史</option>
-                        <option value="社会">社会</option>
-                        <option value="文学">文学</option>
-                        <option value="実用">実用</option>
-                        <option value="その他">その他</option>
-                    </select>
-                </div>
-                <div class="filter-item">
-                    <label class="input-label">登録者で絞り込み</label>
-                    <select id="filter-user" class="edit-select" onchange="applyFilters()">
-                        <option value="All">全員</option>
-                        <option value="Dai">👤 Dai</option>
-                        <option value="Naoko">👤 Naoko</option>
-                        <option value="Kyota">👤 Kyota</option>
-                    </select>
-                </div>
-                <div class="filter-item">
-                    <label class="input-label">状態で絞り込み</label>
-                    <select id="filter-status" class="edit-select" onchange="applyFilters()">
-                        <option value="All">すべて</option>
-                        <option value="購入読了">購入読了</option>
-                        <option value="購入未読">購入未読</option>
-                        <option value="図書館読了">図書館読了</option>
-                        <option value="予約待ち">予約待ち</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="book-list" class="book-grid"></div>
-        </div>
-    </div>
-
-    <!-- 2. 新刊おすすめタブ（画像なし） -->
-    <div id="tab-new" class="tab-panel" style="display: none;">
-        <div class="section">
-            <div class="rec-header">
-                <h2>新刊おすすめ（5冊）</h2>
-                <button id="new-shuffle-btn" class="ctrl-btn btn-start" onclick="handleRefreshNewReleases()">🔄 別の5冊を見る</button>
-            </div>
-            <div id="new-status" class="rec-status"></div>
-            <div id="new-cards" class="rec-grid"></div>
-        </div>
-    </div>
-
-    <!-- 3. 既刊ランダム5選タブ（画像なし） -->
-    <div id="tab-backlist" class="tab-panel" style="display: none;">
-        <div class="section">
-            <div class="rec-header">
-                <h2>既刊ランダムおすすめ（5冊）</h2>
-                <button id="backlist-shuffle-btn" class="ctrl-btn btn-start" onclick="handleRefreshBacklist()">🔄 別の5冊を見る</button>
-            </div>
-            <div id="backlist-status" class="rec-status"></div>
-            <div id="backlist-cards" class="rec-grid"></div>
-        </div>
+        <div id="book-list" class="book-grid"></div>
     </div>
 </div>
 
